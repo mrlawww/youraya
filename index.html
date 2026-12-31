@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Лерочка, с Новым годом!</title>
+  <style>
+    @font-face {
+      font-family: "Handgeschrieben";
+      src: url("ofont.ru_Handgeschrieben.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --sky-bg: linear-gradient(170deg, #dff0ff 0%, #c6e2fa 50%, #b0d5f7 100%);
+      --sakura-color: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: var(--sky-bg);
+      font-family: "Handgeschrieben", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #243b53;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(56px, env(safe-area-inset-top) + 32px)
+        16px
+        max(56px, env(safe-area-inset-bottom) + 32px);
+      position: relative;
+    }
+
+    .snow-video-source {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .decor {
+      position: fixed;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease 0.25s;
+    }
+
+    body.opened .decor {
+      opacity: 0.92;
+    }
+
+    .decor-sakura {
+      top: max(8px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 170px;
+      height: auto;
+      color: var(--sakura-color);
+      fill: var(--sakura-color);
+      filter: brightness(0) invert(1) drop-shadow(0 4px 10px rgba(255, 255, 255, 0.55));
+    }
+
+    .angel-slot {
+      position: fixed;
+      z-index: 5;
+      pointer-events: none;
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.6s ease 0.25s;
+    }
+
+    body.opened .angel-slot {
+      opacity: 1;
+    }
+
+    .angel-slot-l {
+      top: 22%;
+      left: 8px;
+    }
+
+    .angel-slot-r {
+      bottom: 22%;
+      right: 8px;
+    }
+
+    .angel-placeholder {
+      width: 100%;
+      height: 100%;
+      border: 1.5px dashed rgba(31, 79, 130, 0.45);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.42);
+      color: #1f4f82;
+      font-size: 11px;
+      line-height: 1.15;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .angel-slot img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 12px rgba(31, 79, 130, 0.16));
+    }
+
+    .intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--sky-bg);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      padding: 24px;
+    }
+
+    .intro-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .open-btn {
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.92);
+      color: #1f4f82;
+      font-family: inherit;
+      font-size: 22px;
+      font-weight: 700;
+      padding: 18px 32px;
+      border-radius: 999px;
+      box-shadow: 0 14px 34px rgba(45, 92, 138, 0.2);
+      cursor: pointer;
+      animation: floatBtn 2.4s ease-in-out infinite;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .open-btn:active {
+      transform: scale(0.95);
+      background: #ffffff;
+    }
+
+    @keyframes floatBtn {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .audio-toggle {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top) + 8px);
+      right: 14px;
+      z-index: 25;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #1f4f82;
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(31, 79, 130, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.9);
+      transition: opacity 0.35s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    body.opened .audio-toggle {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .audio-toggle:active {
+      transform: scale(0.92);
+      background: #ffffff;
+    }
+
+    .spinning-cats-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.7s ease 0.25s;
+    }
+
+    body.opened .spinning-cats-layer {
+      opacity: 1;
+    }
+
+    .spin-cat {
+      position: absolute;
+      width: var(--size, 52px);
+      height: auto;
+      opacity: var(--alpha, 0.32);
+      filter: drop-shadow(0 4px 10px rgba(31, 79, 130, 0.14));
+      animation: spinCat var(--dur, 14s) linear infinite;
+      animation-direction: var(--dir, normal);
+      will-change: transform;
+    }
+
+    @keyframes spinCat {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .card {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      max-width: 400px;
+      max-height: calc(100dvh - 120px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--sky-bg);
+      border: none;
+      border-radius: 24px;
+      box-shadow: none;
+      padding: 22px 18px;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.5s ease 0.15s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+
+    body.opened .card {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    h1 {
+      font-family: "Handgeschrieben", sans-serif;
+      font-size: 23px;
+      line-height: 1.25;
+      margin-bottom: 14px;
+      color: #1f4f82;
+    }
+
+    .message {
+      font-family: "Handgeschrieben", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #2b435c;
+      text-align: left;
+    }
+
+    .message p + p {
+      margin-top: 10px;
+    }
+
+    .love {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #d64579;
+      margin-top: 14px;
+    }
+
+    .cat {
+      position: fixed;
+      width: 96px;
+      height: auto;
+      z-index: 6;
+      cursor: pointer;
+      filter: drop-shadow(0 6px 12px rgba(31, 79, 130, 0.18));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+      user-select: none;
+      opacity: 0;
+    }
+
+    body.opened .cat {
+      opacity: 1;
+    }
+
+    .cat-tl { top: max(0px, env(safe-area-inset-top)); left: 0; }
+    .cat-tr { top: max(0px, env(safe-area-inset-top)); right: 0; }
+    .cat-bl { bottom: max(0px, env(safe-area-inset-bottom)); left: 0; }
+    .cat-br { bottom: max(0px, env(safe-area-inset-bottom)); right: 0; }
+
+    body.opened .cat-tl { animation: peek-tl 4.5s ease-in-out infinite; }
+    body.opened .cat-tr { animation: peek-tr 5s ease-in-out infinite 0.5s; }
+    body.opened .cat-bl { animation: peek-bl 4.8s ease-in-out infinite 1s; }
+    body.opened .cat-br { animation: peek-br 5.2s ease-in-out infinite 0.3s; }
+
+    .cat.pop { animation-play-state: paused !important; }
+    .cat-tl.pop { transform: translate(18px, 18px) rotate(18deg) scale(1.08); }
+    .cat-tr.pop { transform: translate(-18px, 18px) rotate(-18deg) scale(1.08); }
+    .cat-bl.pop { transform: translate(18px, -18px) rotate(-14deg) scale(1.08); }
+    .cat-br.pop { transform: translate(-18px, -18px) rotate(14deg) scale(1.08); }
+
+    @keyframes peek-tl {
+      0%, 100% { transform: translate(-42%, -42%) rotate(12deg); }
+      50% { transform: translate(8px, 8px) rotate(16deg); }
+    }
+    @keyframes peek-tr {
+      0%, 100% { transform: translate(42%, -42%) rotate(-12deg); }
+      50% { transform: translate(-8px, 8px) rotate(-16deg); }
+    }
+    @keyframes peek-bl {
+      0%, 100% { transform: translate(-42%, 42%) rotate(-8deg); }
+      50% { transform: translate(8px, -8px) rotate(-12deg); }
+    }
+    @keyframes peek-br {
+      0%, 100% { transform: translate(42%, 42%) rotate(8deg); }
+      50% { transform: translate(-8px, -8px) rotate(12deg); }
+    }
+  </style>
+</head>
+<body>
+  <video
+    id="snowVideo"
+    class="snow-video-source"
+    src="video_1.mp4"
+    muted
+    loop
+    playsinline
+    preload="auto"
+  ></video>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <audio id="bgMusic" src="addiction.mp3" loop preload="auto"></audio>
+
+  <button
+    class="audio-toggle"
+    id="audioToggle"
+    type="button"
+    aria-label="Выключить песню"
+    title="Выключить песню"
+  >
+    🔇
+  </button>
+
+  <div class="intro-screen" id="introScreen">
+    <button class="open-btn" id="openBtn" type="button">
+      Открой меня!&gt;&lt;
+    </button>
+  </div>
+
+  <div class="spinning-cats-layer" id="spinningCatsLayer" aria-hidden="true"></div>
+
+  <img src="sakura.png" alt="Сакура" class="decor decor-sakura" />
+
+  <div class="angel-slot angel-slot-l" data-angel-src="angel1.png">
+    <div class="angel-placeholder">angel1.png</div>
+  </div>
+  <div class="angel-slot angel-slot-r" data-angel-src="angel2.png">
+    <div class="angel-placeholder">angel2.png</div>
+  </div>
+
+  <img src="cat1.png" alt="Котик 1" class="cat cat-tl" />
+  <img src="cat2.png" alt="Котик 2" class="cat cat-tr" />
+  <img src="cat3.png" alt="Котик 3" class="cat cat-bl" />
+  <img src="cat4.png" alt="Котик 4" class="cat cat-br" />
+
+  <main class="card">
+    <h1>Лерочка, с Новым годом! ❄️</h1>
+    <div class="message">
+      <p>
+        Спасибо, что ты самая лучшая девушка. Ты очень старательная, внимательная и добрая, а ещё самая красиваяя &lt;3
+      </p>
+      <p>
+        Надеюсь, что грусть, которая была у тебя в этом году, не перейдёт в новый год, ведь я хочу пожелать тебе самого счастливого, прекрасного и чудесного Нового года! Чтобы у тебя точно сбылись все цели, которые ты запланировала, и чтобы ты стала ещё удачливее, чем в прошлом году.
+      </p>
+      <p>
+        Самое главное - не болей в этом новом году так много, ешь хорошо и вкусно, и знай, что я буду с тобой всегда. Ты для меня очень-очень много значишь.
+      </p>
+      <p class="love">Я тебя люблю ♡</p>
+    </div>
+  </main>
+
+  <script>
+    const introScreen = document.getElementById("introScreen");
+    const openBtn = document.getElementById("openBtn");
+    const bgMusic = document.getElementById("bgMusic");
+    const audioToggle = document.getElementById("audioToggle");
+    const spinningLayer = document.getElementById("spinningCatsLayer");
+
+    function updateAudioIcon() {
+      const isPlaying = !bgMusic.paused;
+      audioToggle.textContent = isPlaying ? "🔇" : "🔊";
+      const label = isPlaying ? "Выключить песню" : "Включить песню";
+      audioToggle.setAttribute("aria-label", label);
+      audioToggle.title = label;
+    }
+
+    openBtn.addEventListener("click", () => {
+      introScreen.classList.add("hidden");
+      document.body.classList.add("opened");
+      snowVideo.play().catch(() => {});
+      bgMusic.play().then(updateAudioIcon).catch(updateAudioIcon);
+    });
+
+    audioToggle.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        bgMusic.play().then(updateAudioIcon).catch(updateAudioIcon);
+      } else {
+        bgMusic.pause();
+        updateAudioIcon();
+      }
+    });
+
+    document.querySelectorAll(".angel-slot").forEach((slot) => {
+      const src = slot.dataset.angelSrc;
+      if (!src) return;
+      const img = new Image();
+      img.alt = "Ангел";
+      img.onload = () => {
+        slot.innerHTML = "";
+        slot.appendChild(img);
+      };
+      img.src = src;
+    });
+
+    const snowVideo = document.getElementById("snowVideo");
+    const snowCanvas = document.getElementById("snowCanvas");
+    const snowCtx = snowCanvas.getContext("2d", { willReadFrequently: true });
+    const workCanvas = document.createElement("canvas");
+    const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+
+    function resizeSnowCanvas() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      workCanvas.width = 320;
+      workCanvas.height = 180;
+    }
+    resizeSnowCanvas();
+    window.addEventListener("resize", resizeSnowCanvas);
+
+    snowVideo.play().catch(() => {});
+    snowVideo.addEventListener("timeupdate", () => {
+      if (snowVideo.duration && snowVideo.currentTime >= 18.4) {
+        snowVideo.currentTime = 0;
+      }
+    });
+
+    function renderSnowFrame() {
+      if (snowVideo.readyState >= 2) {
+        const w = workCanvas.width;
+        const h = workCanvas.height;
+        workCtx.drawImage(snowVideo, 0, 0, w, h);
+        const frame = workCtx.getImageData(0, 0, w, h);
+        const data = frame.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          if (g > r + 25 && g > b + 25 && g > 70) {
+            data[i + 3] = 0;
+          }
+        }
+
+        workCtx.putImageData(frame, 0, 0);
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        snowCtx.drawImage(workCanvas, 0, 0, snowCanvas.width, snowCanvas.height);
+      }
+      requestAnimationFrame(renderSnowFrame);
+    }
+    requestAnimationFrame(renderSnowFrame);
+
+    const catSources = ["cat1.png", "cat2.png", "cat3.png", "cat4.png"];
+    const spinSpots = [
+      { top: "10%", left: "16%", size: 46, dur: 11, dir: "normal", alpha: 0.28 },
+      { top: "14%", left: "78%", size: 54, dur: 15, dir: "reverse", alpha: 0.25 },
+      { top: "28%", left: "9%",  size: 40, dur: 9,  dir: "normal", alpha: 0.30 },
+      { top: "34%", left: "88%", size: 44, dur: 13, dir: "reverse", alpha: 0.26 },
+      { top: "56%", left: "6%",  size: 50, dur: 16, dir: "reverse", alpha: 0.24 },
+      { top: "62%", left: "86%", size: 42, dur: 10, dir: "normal", alpha: 0.29 },
+      { top: "80%", left: "22%", size: 48, dur: 12, dir: "reverse", alpha: 0.27 },
+      { top: "84%", left: "74%", size: 52, dur: 14, dir: "normal", alpha: 0.25 }
+    ];
+
+    spinSpots.forEach((spot, idx) => {
+      const img = document.createElement("img");
+      img.src = catSources[idx % catSources.length];
+      img.alt = "";
+      img.className = "spin-cat";
+      img.style.top = spot.top;
+      img.style.left = spot.left;
+      img.style.setProperty("--size", spot.size + "px");
+      img.style.setProperty("--dur", spot.dur + "s");
+      img.style.setProperty("--dir", spot.dir);
+      img.style.setProperty("--alpha", spot.alpha);
+      spinningLayer.appendChild(img);
+    });
+
+    document.querySelectorAll(".cat").forEach((cat) => {
+      cat.addEventListener("click", () => {
+        cat.classList.toggle("pop");
+      });
+    });
+  </script>
+</body>
+</html>
+
